@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Boda — الواجهة الكاملة (تسجيل → اشتراك)</title>
+<meta name="description" content="واجهة عرض Boda — تسجيل الدخول ثم صفحة الباقات (طيارة، تفاحة، كبيات، علاء الدين). تجربة بصرية متكاملة." />
+<style>
+/* ============================
+   Boda — Login-first Creative UI
+   Single-file HTML + CSS + JS
+   ============================ */
+/* -------- variables -------- */
+:root{
+  --bg-dark: #071428;
+  --bg-mid: #0c2545;
+  --glass: rgba(255,255,255,0.06);
+  --surface: rgba(255,255,255,0.03);
+  --muted: #9fbff6;
+  --accent: #2b8aff;
+  --accent-2: #7b5cff;
+  --success: #22c55e;
+  --danger: #ff5c7a;
+  --radius: 16px;
+  --shadow-lg: 0 20px 60px rgba(4,10,30,0.6);
+  --maxw: 1200px;
+  --text: #eaf6ff;
+}
+
+/* -------- base reset -------- */
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Roboto,Arial}
+html,body{height:100%}
+body{
+  background: linear-gradient(120deg,var(--bg-dark),var(--bg-mid));
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+  line-height:1.45;
+}
+
+/* decorative */
+.bg-diffuse{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(800px 400px at 10% 10%, rgba(43,138,255,0.06), transparent 10%),
+    radial-gradient(600px 300px at 90% 80%, rgba(123,92,255,0.05), transparent 10%);
+  filter:blur(10px);
+}
+
+/* container */
+.container{width:min(var(--maxw),94%); margin:0 auto; position:relative; z-index:6;}
+
+/* header */
+.header{
+  position:fixed; inset-inline:0; top:0; z-index:50;
+  background: linear-gradient(180deg, rgba(3,7,20,0.36), rgba(3,7,20,0.14));
+  backdrop-filter: blur(8px);
+  border-bottom:1px solid rgba(255,255,255,0.03);
+}
+.header-inner{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 6%; max-width:var(--maxw); margin:auto;}
+.brand{display:flex; align-items:center; gap:12px}
+.brand-mark{width:44px;height:44px;border-radius:10px;background:conic-gradient(from 120deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-weight:900;color:white;transform:rotate(-8deg)}
+.brand-title{font-weight:900}
+.nav-links{display:flex; gap:12px; align-items:center}
+.nav-links a{color:var(--muted); text-decoration:none; font-weight:700; padding:8px 10px; border-radius:8px}
+.nav-links a:hover{background:rgba(255,255,255,0.02)}
+
+/* splash/login stage (full-screen) */
+.stage{
+  position:fixed; inset:0; display:grid; place-items:center; z-index:40;
+  background: linear-gradient(135deg, rgba(11,108,255,0.06), rgba(123,92,255,0.04));
+}
+.panel{
+  width:min(920px,94%); max-width:980px; margin:auto; display:grid; grid-template-columns: 1fr 420px; gap:26px; align-items:center;
+  padding:48px; border-radius:20px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  box-shadow:var(--shadow-lg);
+  transform-origin:center;
+}
+/* left marketing */
+.left {
+  padding:6px 12px;
+}
+.logo-badge{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:conic-gradient(from 120deg,var(--accent-2),var(--accent));font-weight:900;font-size:20px}
+.hero-title{font-size:30px;margin-top:10px;font-weight:900}
+.hero-sub{color:rgba(233,243,255,0.8); margin-top:8px; font-size:15px}
+
+/* right: login form */
+.form-card{
+  background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+  padding:18px; border-radius:14px; box-shadow:0 12px 36px rgba(0,0,0,0.5);
+}
+.form-card h3{margin-bottom:8px;color:var(--accent)}
+.input{width:100%; padding:12px 14px; margin:8px 0; border-radius:10px; border:1px solid rgba(255,255,255,0.06); background:rgba(0,0,0,0.06); color:var(--text)}
+.small{font-size:13px;color:rgba(223,240,255,0.6)}
+.btn{
+  display:inline-flex; align-items:center; gap:10px; justify-content:center;
+  padding:10px 14px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:white; border:none; cursor:pointer; font-weight:800;
+}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06); color:var(--muted)}
+
+/* transitions between pages */
+.app{display:none; opacity:0; transform:translateY(30px) scale(.99); transition:opacity .8s ease, transform .8s ease, filter .8s}
+.app.active{display:block; opacity:1; transform:translateY(0) scale(1);}
+
+/* watermark shown after login */
+.watermark{
+  position:fixed; inset:0; pointer-events:none; z-index:2; display:flex; align-items:center; justify-content:center; opacity:0; transform:scale(1.06); transition:all .9s ease;
+}
+.watermark.show{opacity:0.06; transform:scale(1)}
+.watermark h1{font-size:160px; color:white; font-weight:900; transform:rotate(-12deg); letter-spacing:18px}
+
+/* main app layout */
+.app-header{
+  padding:96px 6% 18px; /* push below fixed header and stage */
+}
+.container-main{width:min(var(--maxw),94%); margin:0 auto; padding-bottom:80px}
+
+/* plans grid */
+.plans-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px}
+.plan{
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  padding:18px; border-radius:14px; border:1px solid rgba(255,255,255,0.04); box-shadow:0 12px 36px rgba(0,0,0,0.4);
+  transition:transform .25s ease, box-shadow .25s ease;
+}
+.plan:hover{transform:translateY(-8px); box-shadow:0 26px 60px rgba(0,0,0,0.6)}
+.plan .title{font-weight:900; font-size:18px}
+.tiers{display:flex; gap:10px; margin-top:12px}
+.tier{flex:1; padding:10px; border-radius:10px; text-align:center; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.03)}
+.tier .dur{font-weight:800; color:var(--muted)}
+.tier .price{font-weight:900; color:var(--accent)}
+.tier button{margin-top:8px; padding:8px 10px; border-radius:8px; border:none; background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:white; cursor:pointer}
+
+/* pay modal */
+.modal{position:fixed; inset:0; display:none; z-index:90; align-items:center; justify-content:center; background:linear-gradient(180deg, rgba(3,7,20,0.6), rgba(3,7,20,0.85))}
+.modal.show{display:flex}
+.sheet{width:min(720px,96%); background:linear-gradient(180deg,#041025,#063050); border-radius:12px; padding:16px; color:var(--text)}
+.sheet h3{margin:0 0 8px}
+.upload{border:2px dashed rgba(59,167,255,0.12); padding:12px; border-radius:10px; text-align:center; color:var(--muted)}
+.preview{margin-top:8px; display:none}
+.preview img{max-width:100%; border-radius:8px}
+
+/* toast */
+.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:18px; padding:10px 14px; background:linear-gradient(135deg,#16a34a,#06b6d4); color:white; border-radius:10px; display:none; z-index:120}
+
+/* responsive */
+@media (max-width:1100px){
+  .panel{grid-template-columns:1fr}
+  .plans-grid{grid-template-columns:repeat(2,1fr)}
+  .watermark h1{font-size:110px}
+}
+@media (max-width:700px){
+  .plans-grid{grid-template-columns:1fr}
+  .panel{padding:22px}
+  .watermark h1{font-size:74px}
+}
+
+/* small animation flavor for the transition (scale + fade) */
+.page-transition-exit{animation:pageExit .9s ease forwards}
+.page-transition-enter{animation:pageEnter .9s ease forwards}
+@keyframes pageExit{
+  0%{opacity:1; transform:translateY(0) scale(1)}
+  50%{opacity:.6; transform:translateY(-12px) scale(.98) filter:blur(0px)}
+  100%{opacity:0; transform:translateY(-30px) scale(.96); filter:blur(4px)}
+}
+@keyframes pageEnter{
+  0%{opacity:0; transform:translateY(30px) scale(.96); filter:blur(6px)}
+  60%{opacity:.8; transform:translateY(-6px) scale(.99); filter:blur(0px)}
+  100%{opacity:1; transform:translateY(0) scale(1)}
+}
+
+/* small helper classes */
+.center{display:flex; align-items:center; justify-content:center}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<div class="bg-diffuse" aria-hidden="true"></div>
+
+<!-- watermark (appears after login) -->
+<div id="watermark" class="watermark" aria-hidden="true"><h1>Boda</h1></div>
+
+<!-- fixed header (visible only after app shown) -->
+<header id="appHeader" class="header" style="display:none;">
+  <div class="header-inner container">
+    <div class="brand">
+      <div class="brand-mark">B</div>
+      <div>
+        <div class="brand-title">Boda — سكربيت الهاك</div>
+        <div style="font-size:12px;color:var(--muted)">الطيارة • التفاحة • الكبيات</div>
+      </div>
+    </div>
+    <nav class="nav-links">
+      <a href="#plans" class="link">الباقات</a>
+      <a href="#features" class="link">المميزات</a>
+      <a href="#faq" class="link">الأسئلة</a>
+      <button id="logoutBtn" class="btn.ghost btn" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);">تسجيل خروج</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== STAGE: LOGIN PANEL (FIRST THING TO SHOW) ===== -->
+<div id="stage" class="stage" role="dialog" aria-label="نموذج تسجيل الدخول">
+  <div class="panel" role="form" aria-labelledby="loginTitle">
+    <div class="left">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="logo-badge">B</div>
+        <div>
+          <div style="font-weight:900">Boda</div>
+          <div style="font-size:12px;color:var(--muted)">واجهة عرض - تسجيل أولي</div>
+        </div>
+      </div>
+      <div class="hero-title" id="loginTitle">مرحبًا — سجّل دخولك للاستمرار</div>
+      <div class="hero-sub">أدخل بريدك الإلكتروني وكلمة المرور، ثم اضغط "دخول". بعدها ستنتقل بتأثير أنيق لصفحة الباقات.</div>
+
+      <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+        <button id="demoBtn" class="btn">معاينة سريعة</button>
+        <button id="learnBtn" class="btn.ghost btn">كيفية الاشتراك</button>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <h3>تسجيل الدخول</h3>
+      <div class="field">
+        <input id="email" class="input" type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" />
+      </div>
+      <div class="field">
+        <input id="pass" class="input" type="password" placeholder="كلمة المرور" aria-label="كلمة المرور" />
+      </div>
+      <div class="field">
+        <input id="repass" class="input" type="password" placeholder="تأكيد كلمة المرور" aria-label="تأكيد كلمة المرور" />
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <button id="loginBtn" class="btn">دخول</button>
+        <button id="loginLater" class="btn.ghost btn">تجربة بدون تسجيل</button>
+      </div>
+      <div class="small mt" style="margin-top:8px;color:var(--muted)">ملحوظة: سجّل ببريد صحيح لتصلك تفاصيل الاشتراك (تجريبي)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== APP (hidden until after login) ===== -->
+<main id="app" class="app" role="main" aria-hidden="true">
+  <div class="app-header"></div>
+  <div class="container-main container">
+    <!-- hero inside app -->
+    <section class="card card-lg" style="padding:20px 18px; margin-top:12px">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+        <div>
+          <div style="font-weight:900;font-size:20px">Boda — باقات الطيارة والتفاحة</div>
+          <div style="color:var(--muted); margin-top:6px">اختر باقتك ثم اضغط اشترك للانتقال لصفحة الدفع</div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center">
+          <div style="text-align:right">
+            <div style="font-weight:900">سعر بدء</div>
+            <div style="color:var(--muted)">الساعة = 100 جنيه</div>
+          </div>
+          <button id="toPlans" class="btn">عرض الباقات</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- plans -->
+    <section id="plans" style="margin-top:18px">
+      <h3 style="margin-bottom:12px">الباقات المتاحة</h3>
+      <div class="plans-grid">
+        <!-- الطيارة -->
+        <div class="plan" data-plan="الطيارة ✈">
+          <div>
+            <div class="title">الطيارة ✈</div>
+            <div style="color:var(--muted); margin-top:6px">أداء فوري وتجربة سلسة.</div>
+          </div>
+          <div class="tiers">
+            <div class="tier">
+              <div class="dur">ساعة</div>
+              <div class="price">100 جنيه</div>
+              <button class="buy-btn" data-price="100">اشترك</button>
+            </div>
+            <div class="tier">
+              <div class="dur">ساعتان</div>
+              <div class="price">200 جنيه</div>
+              <button class="buy-btn" data-price="200">اشترك</button>
+            </div>
+            <div class="tier">
+              <div class="dur">3 ساعات</div>
+              <div class="price">300 جنيه</div>
+              <button class="buy-btn" data-price="300">اشترك</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- التفاحة -->
+        <div class="plan" data-plan="التفاحة 🍏">
+          <div>
+            <div class="title">التفاحة 🍏</div>
+            <div style="color:var(--muted); margin-top:6px">استقرار طويل وتحديثات.</div>
+          </div>
+          <div class="tiers">
+            <div class="tier">
+              <div class="dur">ساعة</div>
+              <div class="price">100 جنيه</div>
+              <button class="buy-btn" data-price="100">اشترك</button>
+            </div>
+            <div class="tier">
+              <div class="dur">ساعتان</div>
+              <div class="price">200 جنيه</div>
+              <button class="buy-btn" data-price="200">اشترك</button>
+            </div>
+            <div class="tier">
+              <div class="dur">3 ساعات</div>
+              <div class="price">300 جنيه</div>
+              <button class="buy-btn" data-price="300">اشترك</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- الكبيات -->
+        <div class="plan" data-plan="الكبيات 🥤">
+          <div>
+            <div class="title">الكبيات 🥤</div>
+            <div style="color:var(--muted); margin-top:6px">حل متوسط بتوازن جيد.</div>
+          </div>
+          <div class="tiers">
+            <div class="tier">
+              <div class="dur">ساعة</div>
+              <div class="price">100 جنيه</div>
+              <button class="buy-btn" data-price="100">اشترك</button>
+            </div>
+            <div class="tier">
+              <div class="dur">ساعتان</div>
+              <div class="price">200 جنيه</div>
+              <button class="buy-btn" data-price="200">اشترك</button>
+            </div>
+            <div class="tier">
+              <div class="dur">3 ساعات</div>
+              <div class="price">300 جنيه</div>
+              <button class="buy-btn" data-price="300">اشترك</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- steps / faq brief -->
+    <section style="margin-top:22px; display:flex; gap:16px; flex-wrap:wrap">
+      <div class="card" style="flex:1; min-width:240px">
+        <strong>الخطوات</strong>
+        <ol style="margin-top:8px; color:var(--muted)">
+          <li>سجّل بالبريد</li>
+          <li>اختر الباقة</li>
+          <li>حوّل المبلغ وارفع سكرين</li>
+          <li>استلم الكود</li>
+        </ol>
+      </div>
+
+      <div class="card" style="flex:1; min-width:240px">
+        <strong>ملاحظة</strong>
+        <div style="color:var(--muted); margin-top:8px">الواجهة للعرض فقط. لأي دفعات فعلية استخدم قنوات دفع رسمية.</div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- pay modal -->
+<div id="payModal" class="modal" aria-hidden="true" role="dialog">
+  <div class="sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center">
+      <h3>إتمام الدفع</h3>
+      <button class="btn.ghost btn" onclick="closePay()">إغلاق ✖</button>
+    </div>
+
+    <div style="margin-top:12px; display:grid; gap:12px">
+      <div style="display:flex; justify-content:space-between"><div>الخطة:</div><div id="selectedPlan">—</div></div>
+      <div style="display:flex; justify-content:space-between"><div>المبلغ:</div><div id="selectedAmount">0</div></div>
+      <div style="display:flex; justify-content:space-between"><div>رقم التحويل:</div><code>01027695742</code></div>
+
+      <div class="upload">
+        <div style="font-weight:800">⬆ ارفع صورة إيصال التحويل</div>
+        <input id="payFile" type="file" accept="image/*" style="margin-top:8px" />
+        <div id="previewBox" class="preview"><img alt="preview" /></div>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:flex-end">
+        <button class="btn" onclick="confirmPayment()">إرسال</button>
+        <button class="btn.ghost btn" onclick="closePay()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- toast -->
+<div id="toast" class="toast" role="status" aria-live="polite">تم</div>
+
+<!-- ===========================
+     JavaScript — التفاعلات والتحويل (login → transition → app)
+     =========================== -->
+<script>
+/* helper */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function showToast(msg, t=2200){ const el = $('#toast'); el.textContent = msg; el.style.display='block'; setTimeout(()=>el.style.display='none', t); }
+
+/* elements */
+const stage = $('#stage');
+const panel = document.querySelector('.panel');
+const loginBtn = $('#loginBtn');
+const loginLater = $('#loginLater');
+const demoBtn = $('#demoBtn');
+const learnBtn = $('#learnBtn');
+
+const app = $('#app');
+const appHeader = $('#appHeader');
+const watermark = $('#watermark');
+const logoutBtn = document.getElementById('logoutBtn');
+const buyBtns = $$('.buy-btn');
+const payModal = $('#payModal');
+const selectedPlan = $('#selectedPlan');
+const selectedAmount = $('#selectedAmount');
+const payFile = $('#payFile');
+const previewBox = $('#previewBox');
+
+/* transitions: from stage -> app */
+function transitionToApp(){
+  // 1) exit animation for panel
+  panel.classList.add('page-transition-exit');
+  // small parallax scale
+  panel.style.transformOrigin = 'center center';
+  // after exit end, hide stage and show app
+  setTimeout(()=>{
+    stage.style.display = 'none';
+    // show fixed header
+    appHeader.style.display = 'block';
+    // mark app visible then play enter animation
+    app.classList.add('active');
+    app.classList.add('page-transition-enter');
+    app.setAttribute('aria-hidden','false');
+    // watermark appear subtly
+    setTimeout(()=> watermark.classList.add('show'), 400);
+  }, 900);
+}
+
+/* login logic */
+loginBtn.addEventListener('click', ()=>{
+  const email = ($('#email').value||'').trim();
+  const pass = ($('#pass').value||'').trim();
+  const re = ($('#repass').value||'').trim();
+  if(!email || !pass || pass !== re){
+    showToast('تحقق من البيانات - تأكد من البريد وكلمة المرور ومطابقتهما');
+    return;
+  }
+  // store user locally (demo)
+  localStorage.setItem('boda_user', email);
+  showToast('تم تسجيل الدخول — مرحبًا ' + email);
+  setTimeout(()=> transitionToApp(), 600);
+});
+
+/* quick trial without login */
+loginLater.addEventListener('click', ()=>{
+  localStorage.removeItem('boda_user');
+  showToast('تجربة سريعة — سيتم توجيهك للباقة');
+  setTimeout(()=> transitionToApp(), 450);
+});
+
+/* demo / learn buttons */
+demoBtn.addEventListener('click', ()=> {
+  showToast('معاينة سريعة');
+  setTimeout(()=> transitionToApp(), 450);
+});
+learnBtn.addEventListener('click', ()=> {
+  showToast('انتقل لعرض الباقات');
+  setTimeout(()=> { transitionToApp(); setTimeout(()=> document.querySelector('#plans').scrollIntoView({behavior:'smooth'}), 950); }, 450);
+});
+
+/* logout */
+if(logoutBtn){
+  logoutBtn.addEventListener('click', ()=>{
+    localStorage.removeItem('boda_user');
+    // transition back to stage with reverse animation
+    app.classList.remove('active');
+    app.setAttribute('aria-hidden','true');
+    watermark.classList.remove('show');
+    appHeader.style.display = 'none';
+    // show stage again
+    stage.style.display = 'grid';
+    // reset panel animations
+    panel.classList.remove('page-transition-exit');
+    panel.style.opacity = '1';
+    panel.style.transform = 'none';
+    showToast('تم تسجيل الخروج');
+  });
+}
+
+/* buy button -> open pay modal with smooth transition */
+buyBtns.forEach(btn=>{
+  btn.addEventListener('click', (e)=>{
+    const price = e.currentTarget.getAttribute('data-price') || '0';
+    const planEl = e.currentTarget.closest('.plan');
+    const planName = planEl ? (planEl.getAttribute('data-plan') || planEl.querySelector('.title').textContent) : 'باقة';
+    selectedPlan.textContent = planName;
+    selectedAmount.textContent = price + ' جنيه';
+    openPay();
+  });
+});
+
+function openPay(){
+  payModal.classList.add('show');
+  payModal.setAttribute('aria-hidden','false');
+}
+function closePay(){
+  payModal.classList.remove('show');
+  payModal.setAttribute('aria-hidden','true');
+  payFile.value = '';
+  previewBox.style.display = 'none';
+}
+
+/* file preview */
+if(payFile){
+  payFile.addEventListener('change', ()=>{
+    const f = payFile.files[0];
+    if(!f){ previewBox.style.display='none'; return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      previewBox.querySelector('img').src = e.target.result;
+      previewBox.style.display = 'block';
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+/* confirm payment (mock) */
+function confirmPayment(){
+  if(!payFile.files[0]) { showToast('يرجى رفع صورة الإيصال'); return; }
+  const email = localStorage.getItem('boda_user') || '(غير مسجل)';
+  const amt = selectedAmount.textContent;
+  closePay();
+  showToast(`تم إرسال طلب الدفع (${amt}) من ${email}`);
+}
+
+/* accessibility: close modal with ESC */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape'){
+    if(payModal.classList.contains('show')) closePay();
+  }
+});
+
+/* smooth anchors */
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click', e=>{
+    const id = a.getAttribute('href').slice(1);
+    const el = document.getElementById(id);
+    if(el){ e.preventDefault(); el.scrollIntoView({behavior:'smooth'}); }
+  });
+});
+
+/* fallback: if user already logged in, skip stage */
+window.addEventListener('load', ()=>{
+  const user = localStorage.getItem('boda_user');
+  if(user){
+    // briefly show small flash then transition
+    setTimeout(()=> transitionToApp(), 380);
+  }
+});
+
+</script>
+</body>
+</html>
